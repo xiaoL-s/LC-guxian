@@ -30,8 +30,13 @@ export interface PrintBlock {
   bold?: boolean
   /** 文本水平对齐：left/center/right */
   textAlign?: string
-  /** 二维码内容类型：work=工单扫码报工 / customer=客户订单码 */
-  qrType?: 'work' | 'customer'
+  /**
+   * 二维码内容类型：
+   *   machine = 下料机扫码（设备端读取，协议预留，暂未对接外设）
+   *   work    = 工人扫码计件报工（小程序识别）
+   *   customer= 客户/订单码（销售单对单用）
+   */
+  qrType?: 'machine' | 'work' | 'customer'
   /** 动态表格：打印时按后端数据自动展开列（模板里只需定义示意列） */
   dynamic?: boolean
   /** 是否隐藏"整列为空"的列：默认 false（照常打印空列，单元格显示占位符） */
@@ -45,6 +50,8 @@ export interface RenderCtx {
   items: any[]
   /** 整单全部明细（分页时合计行仍按整单统计） */
   allItems?: any[]
+  qrMachine?: string
+  qrMachineData?: string
   qrWork?: string
   qrCustomer?: string
   qrWorkData?: string
@@ -380,11 +387,17 @@ export function renderBlocksToHtml(blocks: PrintBlock[], ctx: RenderCtx, pageInf
       const qh = b.h || b.w
       let qrType = b.qrType
       if (!qrType) {
+        // 历史模板没有 qrType 时按标签推断：先判断下料机（"设备扫码"属于此类）
         const lb = b.label || ''
-        if (/设备|工单|扫码|报工/.test(lb)) qrType = 'work'
+        if (/下料|机器|设备/.test(lb)) qrType = 'machine'
+        else if (/工单|扫码|报工/.test(lb)) qrType = 'work'
         else if (/客户|付款|订单/.test(lb)) qrType = 'customer'
       }
-      const qrImg = qrType === 'work' ? ctx.qrWorkData : qrType === 'customer' ? ctx.qrCustomerData : ''
+      const qrImg =
+        qrType === 'machine' ? ctx.qrMachineData
+          : qrType === 'work' ? ctx.qrWorkData
+            : qrType === 'customer' ? ctx.qrCustomerData
+              : ''
       if (qrImg) {
         return `<div style="${pos}height:${qh}px;text-align:center;">
           <img src="${qrImg}" style="width:${b.w}px;height:${qh}px;object-fit:contain;border:1px solid #000;" />
@@ -548,10 +561,10 @@ thead{display:table-header-group}
  * ================================================================== */
 export function buildDefaultBlocks(): PrintBlock[] {
   return [
-    { id: 1, type: 'qrcode', x: 15, y: 10, w: 78, label: '设备扫码', qrType: 'work' },
-    { id: 2, type: 'text', x: 15, y: 92, w: 110, fontSize: 11, label: '打印二维码' },
+    { id: 1, type: 'qrcode', x: 15, y: 10, w: 78, label: '下料机扫码', qrType: 'machine' },
+    { id: 2, type: 'text', x: 15, y: 92, w: 110, fontSize: 11, label: '下料机专用' },
     { id: 3, type: 'text', x: 240, y: 14, w: 600, fontSize: 24, bold: true, label: '固贤纱窗纱门生产单', field: 'specTitle' },
-    { id: 4, type: 'qrcode', x: 990, y: 10, w: 78, label: '客户二维码', qrType: 'customer' },
+    { id: 4, type: 'qrcode', x: 990, y: 10, w: 78, label: '工人计件码', qrType: 'work' },
     { id: 5, type: 'text', x: 115, y: 104, w: 270, fontSize: 14, label: '客户名称：', field: 'customerName' },
     { id: 6, type: 'text', x: 115, y: 140, w: 270, fontSize: 14, label: '客户地址：', field: 'customerAddress' },
     { id: 7, type: 'text', x: 425, y: 104, w: 280, fontSize: 14, label: '订单编号：', field: 'orderNo' },
@@ -589,7 +602,23 @@ export function buildSalesDefaultBlocks(): PrintBlock[] {
  * 七、上下文装配
  * ================================================================== */
 const dayText = (v: any) => (v ? String(v).slice(0, 10) : '')
+/** 二维码用的日期：固定 yyyyMMdd（不能用 dayText，Date 对象会被裁成 "Sun Nov 15"） */
+function ymdText(d: Date = new Date()): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}${m}${day}`
+}
 const orNA = (v: any) => (v === null || v === undefined || String(v).trim() === '' ? NA : v)
+
+/**
+ * 下料机二维码内容（设备端协议预留）
+ * 下料机还没接线，先把内容格式固定下来，后续对接外设时只改这一处：
+ *   GX1|CUT|{workId}|{workNo}|{yyyyMMdd}
+ * 与工人计件码 GX1|WO|... 前缀不同，两码互不影响。
+ */
+export function buildMachineQrContent(detail: any, today = new Date()): string {
+  return `GX1|CUT|${detail?.workId ?? ''}|${detail?.workNo || ''}|${ymdText(today)}`
+}
 
 export function buildPrintContext(detail: any): RenderCtx {
   const items: any[] = detail?.orderItems || []
@@ -618,7 +647,8 @@ export function buildPrintContext(detail: any): RenderCtx {
     },
     items,
     workId: detail?.workId || '',
-    qrWork: `GX1|WO|${detail?.workId ?? ''}|${detail?.workNo || ''}|${dayText(new Date()).replace(/-/g, '')}`,
+    qrMachine: buildMachineQrContent(detail),
+    qrWork: `GX1|WO|${detail?.workId ?? ''}|${detail?.workNo || ''}|${ymdText()}`,
     qrCustomer: `GX-ORDER:${detail?.orderNo || ''}`
   }
 }
@@ -696,6 +726,9 @@ export async function prepareQrData(ctx: RenderCtx): Promise<RenderCtx> {
     const mod: any = await import('qrcode')
     const QRCode = mod?.default || mod
     const opts = { width: 240, margin: 1, errorCorrectionLevel: 'M' as const }
+    if (ctx.qrMachine && !ctx.qrMachineData) {
+      try { ctx.qrMachineData = await QRCode.toDataURL(ctx.qrMachine, opts) } catch (e) { console.warn('[打印] 下料机二维码生成失败', e) }
+    }
     if (ctx.qrWork && !ctx.qrWorkData) {
       try { ctx.qrWorkData = await QRCode.toDataURL(ctx.qrWork, opts) } catch (e) { console.warn('[打印] 工单二维码生成失败', e) }
     }

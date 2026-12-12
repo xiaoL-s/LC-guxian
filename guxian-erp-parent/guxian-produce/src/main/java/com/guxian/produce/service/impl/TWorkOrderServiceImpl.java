@@ -495,7 +495,12 @@ public class TWorkOrderServiceImpl extends ServiceImpl<TWorkOrderMapper, TWorkOr
         record.setScanTime(LocalDateTime.now());
         record.setResultStatus(bad > 0 ? "FAIL" : "PASS");
         record.setRemark(dto.getRemark());
-        processRecordMapper.insert(record);
+        try {
+            processRecordMapper.insert(record);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 并发兜底：两个人同时扫同一道工序时，唯一索引会拦下第二条，事务整体回滚
+            throw new BusinessException("这道工序已被报工，请勿重复提交");
+        }
 
         // 报工流水同步到订单备注：某员工：年月日 时:分：某工序 N件
         if (work.getSalesOrderId() != null) {
@@ -547,6 +552,8 @@ public class TWorkOrderServiceImpl extends ServiceImpl<TWorkOrderMapper, TWorkOr
         if (workReportMapper.selectCount(reportQ) == 0) {
             throw new BusinessException("该产品该工序尚未报工，无需撤回");
         }
+        // 撤回前留存要撤的报工明细（后面据此清理订单备注）
+        List<TWorkReport> reports = workReportMapper.selectList(reportQ);
         // 删除报工记录与工序流水（工人工资/数量统计同步失效）
         workReportMapper.delete(reportQ);
         LambdaQueryWrapper<TWorkProcessRecord> recQ = new LambdaQueryWrapper<>();
@@ -563,6 +570,54 @@ public class TWorkOrderServiceImpl extends ServiceImpl<TWorkOrderMapper, TWorkOr
             upd.setWorkStatus(STATUS_WAIT);
             baseMapper.updateById(upd);
         }
+        // 同步清理订单备注里对应的报工行，否则备注会留下已撤回的"幽灵报工"，对账时看错
+        clearOrderRemarkLines(work.getSalesOrderId(), reports, itemId, processId);
+    }
+
+    /**
+     * 撤回报工时清理订单备注里的报工行。
+     * 备注行由报工写入：「姓名：yyyy-MM-dd HH:mm：工序名（产品名） N件」
+     * 匹配键取「姓名：时间：工序名（产品名）」，时间与写入一致精确到分，不会误删同单其他行。
+     */
+    private void clearOrderRemarkLines(Long orderId, List<TWorkReport> reports, Long itemId, Long processId) {
+        if (orderId == null || reports == null || reports.isEmpty()) {
+            return;
+        }
+        Map<String, Object> item = salesOrderReadMapper.selectOrderItemById(itemId);
+        String productName = (item == null || item.get("productName") == null) ? "" : item.get("productName").toString();
+        TProcessDict process = processDictMapper.selectById(processId);
+        String processName = process == null ? "" : process.getProcessName();
+        for (TWorkReport r : reports) {
+            String workerName = r.getWorkerId() == null ? "" : loadUserName(r.getWorkerId());
+            String timeText = r.getReportTime() == null ? "" : r.getReportTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+            String key = (workerName.isEmpty() ? "工人" : workerName)
+                    + "：" + timeText + "：" + processName + "（" + productName + "）";
+            removeOrderRemarkLine(orderId, key);
+        }
+    }
+
+    /** 从订单备注中删掉包含指定关键字的行；备注没变化就不写库 */
+    private void removeOrderRemarkLine(Long orderId, String key) {
+        Map<String, Object> row = salesOrderReadMapper.selectOrderRemark(orderId);
+        if (row == null || row.get("remark") == null) {
+            return;
+        }
+        String remark = row.get("remark").toString();
+        StringBuilder sb = new StringBuilder();
+        for (String line : remark.split("\n")) {
+            if (line.contains(key)) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(line);
+        }
+        String next = sb.toString();
+        if (next.equals(remark)) {
+            return;
+        }
+        salesOrderReadMapper.updateOrderRemark(orderId, next);
     }
 
     @Override

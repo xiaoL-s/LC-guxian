@@ -27,8 +27,10 @@ Page({
   },
   onShow() {
     // 从其他页面/后台切回时：重新拉取工单最新状态（PC端撤回工序、报工进度变化后自动同步）
+    // 保持当前选中的工序不动，不自动跳到下一道
     if (this.data.qrRaw && this.data.work) {
-      this.parseQr()
+      const cur = this.data.curProcesses[this.data.procIndex]
+      this.parseQr({ keepProcessId: cur && cur.processId })
     }
   },
   async loadProcesses() {
@@ -44,8 +46,10 @@ Page({
   curItem() {
     return this.data.items[this.data.itemIndex] || null
   },
-  // 根据当前产品刷新工序下拉：只显示该产品可报工序（单价>0），已完成置灰、默认选中第一个未完成
-  applyItemState(work) {
+  // 根据当前产品刷新工序下拉：只显示该产品可报工序（单价>0），已完成置灰
+  // keepProcessId：报工后刷新时传入当前工序，停在原工序不自动跳到下一道；
+  //                首次扫码识别（不传）才默认选中第一个未完成工序
+  applyItemState(work, keepProcessId) {
     const item = this.curItem()
     const list = this.data.processes || []
     let avail
@@ -67,8 +71,14 @@ Page({
     done.forEach(id => { doneSet[id] = true })
     const names = avail.map(p => doneSet[p.processId] ? (p.processName + ' ✓已完成') : p.processName)
     let idx = 0
-    for (let i = 0; i < avail.length; i++) {
-      if (!doneSet[avail[i].processId]) { idx = i; break }
+    if (keepProcessId != null && keepProcessId !== '') {
+      // 停在原工序：按 processId 找回位置，不受已完成状态影响
+      const at = avail.findIndex(p => String(p.processId) === String(keepProcessId))
+      idx = at >= 0 ? at : 0
+    } else {
+      for (let i = 0; i < avail.length; i++) {
+        if (!doneSet[avail[i].processId]) { idx = i; break }
+      }
     }
     this.setData({ curProcesses: avail, processNames: names, procIndex: idx })
     this.updateProcStat()
@@ -134,7 +144,9 @@ Page({
     })
   },
   // 扫码后解析并拉取工单信息
-  async parseQr() {
+  // opts.keepProcessId：刷新时停在指定工序，不自动跳到下一道
+  async parseQr(opts) {
+    const keepProcessId = opts && opts.keepProcessId
     const raw = this.data.qrRaw
     if (!raw) return
     wx.showLoading({ title: '识别中...' })
@@ -160,7 +172,7 @@ Page({
           itemIndex: 0,
           qualifiedNum: 1
         })
-        this.applyItemState(work)
+        this.applyItemState(work, keepProcessId)
         wx.showToast({ title: '识别成功：' + work.workNo, icon: 'success' })
       }
     } catch (e) {
@@ -211,8 +223,8 @@ Page({
         }
       })
       wx.showToast({ title: '报工成功', icon: 'success' })
-      // 刷新剩余数量与工序状态
-      await this.parseQr()
+      // 刷新剩余数量与工序状态：停在刚才报的这道工序，由工人自己选下一道
+      await this.parseQr({ keepProcessId: p.processId })
     } catch (e) {
     } finally {
       this.setData({ submitting: false })

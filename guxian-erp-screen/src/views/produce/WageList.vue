@@ -41,7 +41,7 @@
       <el-col :span="6"><el-card shadow="never" class="stat-card"><div class="stat-label">工资总额</div><div class="stat-value" style="color:#f56c6c">￥{{ fmt(summary.totalWage) }}</div></el-card></el-col>
       <el-col :span="6"><el-card shadow="never" class="stat-card"><div class="stat-label">合格总数</div><div class="stat-value">{{ summary.totalQualified }}</div></el-card></el-col>
       <el-col :span="6"><el-card shadow="never" class="stat-card"><div class="stat-label">报工次数</div><div class="stat-value">{{ summary.count }}</div></el-card></el-col>
-      <el-col :span="6"><el-card shadow="never" class="stat-card"><div class="stat-label">工人数</div><div class="stat-value">{{ workerRows.length }}</div></el-card></el-col>
+      <el-col :span="6"><el-card shadow="never" class="stat-card"><div class="stat-label">工人数</div><div class="stat-value">{{ summary.workerCount ?? 0 }}</div></el-card></el-col>
     </el-row>
 
     <!-- 汇总模式：按工人汇总 -->
@@ -127,8 +127,15 @@
         <el-table-column label="月份" prop="wageMonth" width="90" align="center" />
         <el-table-column label="工人ID" prop="workerId" width="80" align="center" />
         <el-table-column label="工人" prop="realName" min-width="100" />
-        <el-table-column label="计件工资合计" width="120" align="right">
-          <template #default="s">￥{{ fmt(s.row.totalWage) }}</template>
+        <el-table-column label="计件工资合计" width="156" align="right">
+          <template #default="s">
+            <div>￥{{ fmt(s.row.totalWage) }}</div>
+            <div v-if="s.row.changed" style="font-size:11px;line-height:1.5;color:#e6a23c;cursor:help"
+              title="这张工资单是生成时的快照，之后又有补报或撤回报工；点右侧「保存」会按最新报工重算">
+              有变动，应为 ￥{{ fmt(s.row.currentTotal) }}
+            </div>
+            <div v-else style="font-size:11px;line-height:1.5;color:#909399;">已对齐</div>
+          </template>
         </el-table-column>
         <el-table-column label="扣款" width="110">
           <template #default="s">
@@ -191,7 +198,7 @@ import { fmtTime, fmtDate } from '@/utils/time'
 
 const loading = ref(false)
 const workerRows = ref<any[]>([])
-const summary = ref<any>({ totalWage: 0, totalQualified: 0, count: 0 })
+const summary = ref<any>({ totalWage: 0, totalQualified: 0, count: 0, workerCount: 0 })
 // 汇总 / 明细 切换（默认明细，贴合计件工资核算展示）
 const mode = ref<'summary' | 'detail'>('detail')
 const search = reactive({ dateFrom: '', dateTo: '', workerName: '', keyword: '' })

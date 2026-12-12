@@ -91,6 +91,12 @@ public class WageServiceImpl implements WageService {
             row.put("status", ww.getStatus());
             row.put("remark", ww.getRemark());
             row.put("updateTime", ww.getUpdateTime() == null ? "" : TIME_FMT.format(ww.getUpdateTime()));
+            // 快照对齐校验：工资表是点"生成月薪"那一刻的快照，之后撤回或补报工都不会自动改，
+            // 这里实时对比当前报工合计，不一致就提示需要重算，避免按旧数发钱
+            BigDecimal nowTotal = monthTotalOf(ww.getWorkerId(), ww.getWageMonth());
+            BigDecimal snapTotal = ww.getTotalWage() == null ? BigDecimal.ZERO : ww.getTotalWage();
+            row.put("currentTotal", nowTotal);
+            row.put("changed", nowTotal.compareTo(snapTotal) != 0);
             rows.add(row);
         }
         return rows;
@@ -100,10 +106,7 @@ public class WageServiceImpl implements WageService {
     public Map<String, Object> saveMonth(Long workerId, String wageMonth,
                                          BigDecimal deductWage, BigDecimal addWage, String remark) {
         // 该月计件工资合计（实时从报工表统计）
-        String monthStart = wageMonth + "-01";
-        LocalDate end = LocalDate.parse(monthStart).plusMonths(1).minusDays(1);
-        String monthEnd = end.format(DateTimeFormatter.ISO_LOCAL_DATE);
-        BigDecimal totalWage = wageSummaryMapper.monthTotal(workerId, monthStart + " 00:00:00", monthEnd + " 23:59:59");
+        BigDecimal totalWage = monthTotalOf(workerId, wageMonth);
 
         // 幂等：同一工人同一月份存在则更新，否则新建
         LambdaQueryWrapper<TWorkerWage> w = new LambdaQueryWrapper<>();
@@ -135,5 +138,14 @@ public class WageServiceImpl implements WageService {
     @Override
     public boolean deleteMonth(Long id) {
         return workerWageMapper.deleteById(id) > 0;
+    }
+
+    /** 某工人某月的计件工资合计（实时从报工明细统计，月份格式 2026-08） */
+    private BigDecimal monthTotalOf(Long workerId, String wageMonth) {
+        String monthStart = wageMonth + "-01";
+        LocalDate end = LocalDate.parse(monthStart).plusMonths(1).minusDays(1);
+        String monthEnd = end.format(DateTimeFormatter.ISO_LOCAL_DATE);
+        BigDecimal total = wageSummaryMapper.monthTotal(workerId, monthStart + " 00:00:00", monthEnd + " 23:59:59");
+        return total == null ? BigDecimal.ZERO : total;
     }
 }

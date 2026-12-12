@@ -75,4 +75,12 @@ public interface SalesOrderReadMapper {
     /** 用户真实姓名 */
     @Select("SELECT real_name AS realName FROM sys_user WHERE id = #{userId}")
     Map<String, Object> selectUserName(@Param("userId") Long userId);
+
+    /** 读取订单备注（撤回报工时用于清理报工行） */
+    @Select("SELECT remark FROM t_sales_order WHERE order_id = #{orderId}")
+    Map<String, Object> selectOrderRemark(@Param("orderId") Long orderId);
+
+    /** 覆盖写入订单备注（清理用，与 appendOrderRemark 的追加不同） */
+    @Update("UPDATE t_sales_order SET remark = #{remark}, update_time = NOW() WHERE order_id = #{orderId}")
+    int updateOrderRemark(@Param("orderId") Long orderId, @Param("remark") String remark);
 }

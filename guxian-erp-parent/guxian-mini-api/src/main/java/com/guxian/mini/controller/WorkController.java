@@ -110,6 +110,10 @@ public class WorkController {
             return Result.fail("二维码内容为空");
         }
         String raw = content.trim();
+        // 生产单上两个码并存：左上角是下料机专用码（GX1|CUT|...），工人扫错时给出明确提示
+        if (raw.startsWith("GX1|CUT")) {
+            return Result.fail("这是下料机专用码，请扫描生产单右侧的工人计件码");
+        }
         Long workId = null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("GX1\\|WO\\|(\\d+)").matcher(raw);
         if (m.find()) {

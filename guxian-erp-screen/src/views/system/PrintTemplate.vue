@@ -228,7 +228,7 @@
                        @mousedown.stop="startMove($event, b)" @click.stop="selectBlock($event, b)">
                     <div class="qr-box">QR</div>
                     <div class="qr-cap">{{ b.label || '二维码' }}</div>
-                    <div v-if="b.qrType" class="qr-type">{{ b.qrType === 'work' ? '工单码·扫码报工' : '客户码' }}</div>
+                    <div v-if="b.qrType" class="qr-type">{{ b.qrType === 'machine' ? '下料机码·预留' : b.qrType === 'work' ? '工人计件码' : '客户码' }}</div>
                     <template v-if="isSoloSelected(b.id)">
                       <span v-for="h in handles" :key="h" class="rh" :class="'rh-'+h"
                             @mousedown.stop="startResize($event, b, h)"></span>
@@ -301,10 +301,11 @@
                 <el-form-item v-if="activeBlock.type==='qrcode'" label="二维码内容">
                   <el-select v-model="propQrType" style="width:100%">
                     <el-option label="（无，仅占位）" :value="undefined" />
-                    <el-option label="工单码（工人扫码报工计件）" value="work" />
+                    <el-option label="下料机码（设备扫码读取，暂为预留）" value="machine" />
+                    <el-option label="工人计件码（工人扫码报工计件）" value="work" />
                     <el-option label="客户/订单码（对单用）" value="customer" />
                   </el-select>
-                  <div class="col-hint">工单码扫码后进入小程序报工，按工序计件单价累加工资。</div>
+                  <div class="col-hint">下料机码给下料机设备读取，当前仅预留格式；工人计件码扫码后进入小程序报工，按工序计件单价累加工资。</div>
                 </el-form-item>
                 <el-form-item v-if="activeBlock.type==='text'" label="字号">
                   <el-input-number v-model="propFontSize" :min="8" :max="48" :step="1" size="small" style="width:100%" />

@@ -19,7 +19,8 @@ public interface WageSummaryMapper {
     @Select("<script>" +
             "SELECT IFNULL(SUM(r.piece_wage),0) AS totalWage, " +
             "IFNULL(SUM(r.qualified_num),0) AS totalQualified, " +
-            "IFNULL(SUM(r.bad_num),0) AS totalBad, COUNT(*) AS count " +
+            "IFNULL(SUM(r.bad_num),0) AS totalBad, COUNT(*) AS count, " +
+            "COUNT(DISTINCT r.worker_id) AS workerCount " +
             "FROM t_work_report r " +
             "LEFT JOIN sys_user u ON u.id = r.worker_id " +
             "<where>" +
