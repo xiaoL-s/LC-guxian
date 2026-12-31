@@ -70,7 +70,8 @@ public class AuthController {
         if (!ok) {
             return Result.fail("密码错误");
         }
-        String token = jwtTokenService.generate(user.getId(), user.getUsername(), user.getRealName(), user.getPostType());
+        String token = jwtTokenService.generate(user.getId(), user.getUsername(), user.getRealName(),
+                user.getPostType(), sysUserMapper.selectRoleCodes(user.getId()));
         Map<String, Object> data = new HashMap<>();
         data.put("token", token);
         data.put("userId", user.getId());

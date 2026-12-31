@@ -30,12 +30,14 @@ public class JwtTokenService {
         return new SecretKeySpec(keyBytes, SignatureAlgorithm.HS256.getJcaName());
     }
 
-    public String generate(Long userId, String username, String realName, String postType) {
+    public String generate(Long userId, String username, String realName, String postType, java.util.List<String> roleCodes) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
         claims.put("username", username);
         claims.put("realName", realName);
         claims.put("postType", postType == null ? "worker" : postType);
+        // 与 PC 端 JwtUtil 保持一致的 roles 声明，业务服务按角色做接口鉴权（如工人报工需要 worker 角色）
+        claims.put("roles", roleCodes == null ? "" : String.join(",", roleCodes));
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .setClaims(claims)

@@ -1,7 +1,7 @@
 # 固贤纱窗厂 ERP 管理系统
 
 > 面向纱窗厂内部员工使用的生产管理系统：从客户下单、尺寸公式自动算料、生产派工扫码报工、计件工资到打印生产单全流程闭环。
-> 技术栈：Java 17 + Spring Boot + Spring Cloud（微服务） / Vue 3 + TypeScript + Element Plus / 微信小程序（工人端）。
+> 技术栈：Java 17 + Spring Boot + Spring Cloud（微服务） / Vue 3 + TypeScript + Element Plus / Vue 3 + TypeScript 手机端网页版 H5（工人端）。
 
 ---
 
@@ -28,7 +28,7 @@ guxian/
 │   ├── guxian-purchase/            # 采购模块（预留扩展）
 │   ├── guxian-supplier/            # 供应商模块（预留扩展）
 │   ├── guxian-report/             # 报表模块（预留扩展）
-│   ├── guxian-mini-api/           # 工人端小程序后端：任务列表、扫码报工转发、我的工资
+│   ├── guxian-mini-api/           # 工人端后端（手机网页版 H5 调用）：登录、扫码解析、报工转发、我的工资
 │   │
 │   ├── guxian-common/              # 公共模块（各业务模块依赖）
 │   │   ├── guxian-common-core/    # 通用工具类、统一返回结果、异常
@@ -66,14 +66,20 @@ guxian/
 │   ├── vite.config.ts              # Vite 配置（开发端口 5173）
 │   └── package.json
 │
-├── guxian-wx-miniprogram/          # 微信小程序：工人端（扫码报工）
-│   ├── app.js / app.json / app.wxss
-│   ├── pages/
-│   │   ├── login/                  # 工人微信登录
-│   │   ├── task/                   # 我的在制工单
-│   │   ├── report/                 # 扫生产单二维码 → 选工序 → 报工计件
-│   │   └── wage/                   # 我的计件工资
-│   └── utils/request.js            # 小程序请求封装（带 token）
+├── guxian-mobile/                  # 手机端网页版 H5：工人端（扫码报工、我的收入），适配各机型
+│   ├── index.html                  # viewport-fit=cover、禁止缩放、主题色
+│   ├── vite.config.ts              # 开发端口 5175，/mini-api 代理到 8086
+│   ├── src/
+│   │   ├── views/
+│   │   │   ├── login/              # 登录（姓名/账号 + 密码）+ 网络设置入口
+│   │   │   ├── home/               # 首页：用户卡、生产 / 网络设置 / 登出
+│   │   │   ├── produce/            # 生产入口：子单生产、我的收入
+│   │   │   ├── suborder/           # 子单生产：扫码 → 选产品/工序 → 数量 → 报工
+│   │   │   └── income/             # 我的收入：今日/昨日/本月/上月 计件工资与合格数
+│   │   ├── components/             # 扫码面板（摄像头/拍照/手动输入）、底部选择器、网络设置、Toast、确认框
+│   │   ├── utils/                  # 请求封装（token/baseUrl）、toast、confirm
+│   │   └── styles/                 # rem 自适应、安全区适配
+│   └── README.md                   # 功能说明、运行与 nginx 部署示例
 │
 ├── 产品公式明细/                    # 各产品下料/剪网尺寸公式图片资料（业务配置参考）
 ├── dev-tools/                      # 开发调试脚本与日志（不入库发布）
@@ -87,7 +93,7 @@ guxian/
 ```text
 客户建档 → 销售下单（选产品+填尺寸）→ 按产品公式自动算下料/剪网尺寸
        → 订单审核 → 自动生成生产工单 → 打印生产单（含扫码二维码）
-       → 工人微信扫码 → 选工序报工（开料/剪网/组装/打包）→ 计件工资自动累加
+       → 工人手机浏览器扫码 → 选产品/工序报工计件（停在原工序，不自动跳转）→ 计件工资自动累加
        → 完工入库上架 → 交付客户
 ```
 
@@ -99,5 +105,5 @@ guxian/
 | 工单号 | 与订单编号一致 |
 | 产品主数据 | 存于系统管理 → 字典管理（`sys_dict_type` / `sys_dict_data`），产品公式存 `formula_config` |
 | 打印模板 | 存于 `t_print_template`，拖拽式设计器，工单打印自动套用默认模板 |
-| 二维码 | 生产单二维码内容 `GX-WORK:{workId}:{工单号}`，小程序扫码直达报工页 |
-| 服务端口 | 网关 8080 / system 8081 / customer 8082 / sales 8083 / produce 8085 / mini-api 8088 / 前端 5173 |
+| 二维码 | 生产单二维码内容：工人计件码 `GX1\|WO\|{workId}\|{工单号}\|{日期}`（手机端扫码直达报工）；下料机码 `GX1\|CUT\|...`（预留给下料机，手机端扫码会提示使用工人码） |
+| 服务端口 | 网关 8080 / system 8081 / customer 8082 / sales 8083 / produce 8085 / mini-api 8086 / 手机端 H5 5175 / 员工后台 5173 |

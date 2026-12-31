@@ -1,0 +1,396 @@
+/* ============================================================
+   固贤纱窗厂 · 工人端手机网页版 全局样式
+   适配：iOS / Android 各种机型（刘海屏安全区、动态视口、320px 小屏 ~ 平板）
+   ============================================================ */
+
+:root {
+  --primary: #1989fa;
+  --primary-deep: #0f74e0;
+  --primary-soft: #e8f3fe;
+  --primary-grad: linear-gradient(135deg, #1989fa 0%, #5ac8fa 100%);
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2733;
+  --text-2: #55606e;
+  --muted: #9aa3ae;
+  --line: #eef1f5;
+  --danger: #fa5151;
+  --danger-soft: #fdeaea;
+  --success: #07c160;
+  --success-soft: #e8f8ef;
+  --warning: #ff9800;
+  --warning-soft: #fff3e0;
+  --radius-sm: 0.75rem;
+  --radius: 1rem;
+  --radius-lg: 1.25rem;
+  --shadow: 0 0.375rem 1.25rem rgba(15, 40, 80, 0.06);
+  --shadow-blue: 0 0.625rem 1.875rem rgba(25, 137, 250, 0.22);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* 以 390px 宽度为基准(16px)，小屏自动缩小、大屏/平板封顶，保证各机型比例协调 */
+  font-size: clamp(14px, 4.1vw, 16.5px);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Segoe UI',
+    Roboto, 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  outline: none;
+  background: transparent;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #b6bec8;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* ------------------------------ 页面骨架 ------------------------------ */
+
+.gx-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 34rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+.page-body {
+  flex: 1;
+  padding: 0.875rem 1rem calc(var(--safe-bottom) + 1.5rem);
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+/* ------------------------------ 顶部导航（子页面） ------------------------------ */
+
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: max(2.75rem, 44px) 1fr max(2.75rem, 44px);
+  align-items: center;
+  padding-top: var(--safe-top);
+  background: rgba(245, 247, 250, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max(2.75rem, 44px);
+  height: max(2.75rem, 44px);
+  justify-self: center;
+  color: var(--text);
+  border-radius: 0.875rem;
+}
+
+.nav-btn:active {
+  background: rgba(25, 137, 250, 0.08);
+}
+
+.nav-title {
+  text-align: center;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* ------------------------------ 按钮 ------------------------------ */
+
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: max(3rem, 44px);
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--primary-grad);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0.5rem 1.25rem rgba(25, 137, 250, 0.28);
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-primary:disabled {
+  background: #9ad0fa;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: gx-spin 0.7s linear infinite;
+}
+
+@keyframes gx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------ 用户卡片 ------------------------------ */
+
+.user-card {
+  display: flex;
+  align-items: center;
+  padding: 1.125rem 1.25rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--primary-grad);
+  color: #fff;
+  box-shadow: var(--shadow-blue);
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 3.125rem;
+  height: 3.125rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--primary);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.user-info {
+  margin-left: 0.875rem;
+  min-width: 0;
+}
+
+.user-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-post {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ------------------------------ 菜单列表 ------------------------------ */
+
+.menu-list {
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: max(4.25rem, 48px);
+  padding: 0.9rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s ease;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.menu-item:active {
+  background: #f7f9fc;
+}
+
+.menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 0.75rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.menu-icon.logout {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.menu-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.875rem;
+}
+
+.menu-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.menu-desc {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-arrow {
+  margin-left: 0.5rem;
+  font-size: 1.375rem;
+  line-height: 1;
+  color: #c6ccd4;
+}
+
+/* ------------------------------ 页面切换过渡 ------------------------------ */
+
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.16s ease;
+}
+
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+/* ------------------------------ 底部弹层通用过渡 ------------------------------ */
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.sheet-enter-active .sheet-panel,
+.sheet-leave-active .sheet-panel {
+  transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.36, 1);
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-from .sheet-panel,
+.sheet-leave-to .sheet-panel {
+  transform: translateY(100%);
+}
+
+/* ------------------------------ 小屏 / 横屏微调 ------------------------------ */
+
+@media (max-width: 340px) {
+  html {
+    font-size: 14px;
+  }
+
+  .page-body {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+@media (min-width: 640px) {
+  body {
+    background: linear-gradient(180deg, #eef4fb 0%, #f5f7fa 30%);
+  }
+
+  .gx-page {
+    box-shadow: 0 0 2.5rem rgba(20, 50, 90, 0.06);
+  }
+}

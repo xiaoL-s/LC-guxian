@@ -1,0 +1,24 @@
+{
+  "name": "guxian-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "固贤纱窗厂工人端手机网页版（原微信小程序功能迁移）",
+  "scripts": {
+    "dev": "vite --mode dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "vue": "^3.5.41",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.8",
+    "typescript": "~6.0.2",
+    "vite": "^8.2.0",
+    "vue-tsc": "^3.3.8"
+  }
+}
